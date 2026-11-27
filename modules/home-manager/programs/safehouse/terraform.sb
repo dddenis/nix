@@ -1,0 +1,14 @@
+;; Appended by the safe wrapper only with --enable=terraform. Terraform runs
+;; each provider as a HashiCorp go-plugin child that serves gRPC on a unix
+;; socket at $TMPDIR/plugin<N>, and terraform connects to it. Without these,
+;; the provider's bind fails and terraform validate/plan report "Failed to read
+;; any lines from plugin's stdout". Matches only go-plugin's socket name.
+(allow network-bind network-inbound
+    (local unix-socket
+        (path-regex #"^(/private)?(/var/folders/[^/]+/[^/]+/T|/tmp)/plugin[0-9]+$"))
+)
+
+(allow network-outbound
+    (remote unix-socket
+        (path-regex #"^(/private)?(/var/folders/[^/]+/[^/]+/T|/tmp)/plugin[0-9]+$"))
+)

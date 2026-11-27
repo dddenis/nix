@@ -3,9 +3,11 @@
 # Usage: safe --enable=aws aws ...
 #        codex --safehouse --enable=aws --
 # --enable=ssh also appends ssh-agent.sb so herdr/WezTerm agent sockets work.
+# --enable=terraform appends terraform.sb so provider plugin sockets work.
 safehouse_args=()
 safehouse_aws_enabled=0
 safehouse_ssh_enabled=0
+safehouse_terraform_enabled=0
 safehouse_uses_full_env=0
 safehouse_command_started=0
 
@@ -24,6 +26,9 @@ safehouse_expand_features() {
       ssh)
         safehouse_ssh_enabled=1
         safehouse_args+=("--enable=$feature")
+        ;;
+      terraform)
+        safehouse_terraform_enabled=1
         ;;
       *)
         safehouse_args+=("--enable=$feature")
@@ -90,6 +95,10 @@ done
 if [ "$safehouse_ssh_enabled" = 1 ]; then
   # Prepend: without --, everything after the command belongs to the command.
   safehouse_args=("--append-profile=$HOME/.config/safehouse/ssh-agent.sb" "${safehouse_args[@]}")
+fi
+
+if [ "$safehouse_terraform_enabled" = 1 ]; then
+  safehouse_args=("--append-profile=$HOME/.config/safehouse/terraform.sb" "${safehouse_args[@]}")
 fi
 
 if [ "$safehouse_aws_enabled" = 1 ] && [ "$safehouse_uses_full_env" != 1 ]; then
