@@ -80,6 +80,10 @@ let
     profiles = [ defaultProfile customProfile ];
   };
 
+  karabinerJson = pkgs.writeText "karabiner.json" (builtins.toJSON karabinerConfig);
+
+  target = "${config.xdg.configHome}/karabiner/karabiner.json";
+
   defaultProfile = {
     name = "Default profile";
     selected = false;
@@ -144,7 +148,12 @@ in
   };
 
   config = mkIf cfg.enable {
-    xdg.configFile."karabiner/karabiner.json".text =
-      builtins.toJSON karabinerConfig;
+    # Karabiner-Elements 17+ blocks its Settings window unless karabiner.json is
+    # writable, so install a regular file rather than a read-only store symlink.
+    # Changes made in the Settings UI are overwritten on the next activation.
+    home.activation.karabinerConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      run install -D -m 0600 ${karabinerJson} ${lib.escapeShellArg "${target}.tmp"}
+      run mv -f ${lib.escapeShellArg "${target}.tmp"} ${lib.escapeShellArg target}
+    '';
   };
 }
