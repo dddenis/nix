@@ -26,6 +26,8 @@ in
 
         fetch.prune = true;
         pull.rebase = true;
+        push.autoSetupRemote = true;
+        branch.autoSetupMerge = "simple";
 
         merge = {
           tool = "vim_mergetool";
