@@ -2,6 +2,7 @@
   imports = [
     ./atool.nix
     ./atuin.nix
+    ./aws.nix
     ./bat.nix
     ./claude-code
     ./codex
