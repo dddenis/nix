@@ -35,6 +35,7 @@
       }
     }
   },
+  "feedbackDrafts": "off",
   "syntaxHighlightingDisabled": false,
   "alwaysThinkingEnabled": true,
   "effortLevel": "xhigh",
