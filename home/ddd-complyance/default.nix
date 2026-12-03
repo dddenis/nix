@@ -24,6 +24,12 @@ in
 
   ddd.programs.aws.enable = true;
 
+  ddd.programs.rclone = {
+    enable = true;
+    inherit ageIdentity;
+    agePlugins = [ pkgs.age-plugin-se ];
+  };
+
   programs.git.includes = [
     {
       condition = "hasconfig:remote.*.url:git@github.com:complyance/**";

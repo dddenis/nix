@@ -20,6 +20,7 @@
     ./omp
     ./opencode
     ./process-compose
+    ./rclone.nix
     ./ripgrep.nix
     ./safehouse
     ./ssh.nix
