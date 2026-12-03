@@ -1,11 +1,15 @@
 keys:
-  - &ddd-complyance age1yslk8xkm4f259meg0qdv4z6qudzuhjfvd7hpkc4pc9ny9nkzeyrq8ec2x2
+  # Secure Enclave key of the Mac (age-plugin-se): each use needs Touch ID.
+  - &ddd-complyance age1se1qdepst2pcws0zkj44cfzlsxd5ugrxx74st5d6ypqrfaqzglmw0tvvyg0d52
+  # Recovery key. Its private half is not stored on any machine.
+  - &recovery age1kwtwqnl5uw80ztey0twzvyfjhxkwn62yw0gqlzalptr8mwpwh9xs8vsu7a
   - &abra age1psl5dg7evqmlf2wg7j4gkvu2htjmrhq0r70mceg5vx2fwjawxs3qhefmt2
 creation_rules:
   - path_regex: ^home/ddd-complyance/secrets.yaml$
     key_groups:
       - age:
           - *ddd-complyance
+          - *recovery
   - path_regex: ^home/abra/secrets.yaml$
     key_groups:
       - age:
