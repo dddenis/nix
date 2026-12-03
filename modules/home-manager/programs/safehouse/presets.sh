@@ -3,6 +3,7 @@
 # Usage: safe --enable=aws aws ...
 #        codex --safehouse --enable=aws --
 # --enable=ssh also appends ssh-agent.sb so herdr/WezTerm agent sockets work.
+# Without it, git.sb is appended: git reaches GitHub over HTTPS with the gh login.
 # --enable=terraform appends terraform.sb so provider plugin sockets work.
 # --enable=age-se appends age-se.sb so the Secure Enclave age key works (Touch ID).
 safehouse_args=()
@@ -100,6 +101,8 @@ done
 if [ "$safehouse_ssh_enabled" = 1 ]; then
   # Prepend: without --, everything after the command belongs to the command.
   safehouse_args=("--append-profile=$HOME/.config/safehouse/ssh-agent.sb" "${safehouse_args[@]}")
+else
+  safehouse_args=("--append-profile=$HOME/.config/safehouse/git.sb" "${safehouse_args[@]}")
 fi
 
 if [ "$safehouse_terraform_enabled" = 1 ]; then

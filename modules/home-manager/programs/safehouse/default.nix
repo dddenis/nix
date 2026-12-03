@@ -204,6 +204,21 @@ in
     xdg.configFile."safehouse/terraform.sb".source = ./terraform.sb;
     xdg.configFile."safehouse/age-se.sb".source = ./age-se.sb;
 
+    xdg.configFile."safehouse/git.sb".text = ''
+      ;; $$exec-env-default=GIT_CONFIG_GLOBAL=${config.xdg.configHome}/git/safehouse$$
+    '';
+
+    xdg.configFile."git/safehouse".text = ''
+      [include]
+      	path = ${config.xdg.configHome}/git/config
+      [url "https://github.com/"]
+      	insteadOf = git@github.com:
+      	insteadOf = ssh://git@github.com/
+      [credential "https://github.com"]
+      	helper =
+      	helper = !${pkgs.gh}/bin/gh auth git-credential
+    '';
+
     xdg.configFile."safehouse/claude.sb" = lib.mkIf config.ddd.programs.claude-code.enable {
       text = ''
         ;; ~/.claude/settings.json is an out-of-store symlink into this repo.
