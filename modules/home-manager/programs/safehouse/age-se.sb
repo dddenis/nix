@@ -1,0 +1,11 @@
+(allow file-read*
+    (home-literal "/.config/sops/age/secure_enclave.txt")
+)
+
+;; The approval dialog is shown by the LocalAuthentication agent. The key itself is reached
+;; through the CryptoTokenKit daemon (ctkd).
+(allow mach-lookup
+    (global-name "com.apple.CoreAuthentication.agent")
+    (global-name "com.apple.CoreAuthentication.agent.libxpc")
+    (global-name "com.apple.ctkd.token-client")
+)

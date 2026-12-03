@@ -138,7 +138,7 @@ let
       ''}
 
       exec "''${launcher[@]}" \
-        --enable=agent-browser,clipboard,keychain,process-control \
+        --enable=agent-browser,clipboard,keychain,process-control,age-se \
         "''${safehouse_args[@]}" \
         -- \
         "''${command_env[@]}" \
@@ -202,6 +202,7 @@ in
     # cannot widen these opt-in profiles for other sessions without a rebuild.
     xdg.configFile."safehouse/ssh-agent.sb".source = ./ssh-agent.sb;
     xdg.configFile."safehouse/terraform.sb".source = ./terraform.sb;
+    xdg.configFile."safehouse/age-se.sb".source = ./age-se.sb;
 
     xdg.configFile."safehouse/claude.sb" = lib.mkIf config.ddd.programs.claude-code.enable {
       text = ''

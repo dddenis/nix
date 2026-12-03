@@ -4,10 +4,12 @@
 #        codex --safehouse --enable=aws --
 # --enable=ssh also appends ssh-agent.sb so herdr/WezTerm agent sockets work.
 # --enable=terraform appends terraform.sb so provider plugin sockets work.
+# --enable=age-se appends age-se.sb so the Secure Enclave age key works (Touch ID).
 safehouse_args=()
 safehouse_aws_enabled=0
 safehouse_ssh_enabled=0
 safehouse_terraform_enabled=0
+safehouse_age_se_enabled=0
 safehouse_uses_full_env=0
 safehouse_command_started=0
 
@@ -29,6 +31,9 @@ safehouse_expand_features() {
         ;;
       terraform)
         safehouse_terraform_enabled=1
+        ;;
+      age-se)
+        safehouse_age_se_enabled=1
         ;;
       *)
         safehouse_args+=("--enable=$feature")
@@ -99,6 +104,10 @@ fi
 
 if [ "$safehouse_terraform_enabled" = 1 ]; then
   safehouse_args=("--append-profile=$HOME/.config/safehouse/terraform.sb" "${safehouse_args[@]}")
+fi
+
+if [ "$safehouse_age_se_enabled" = 1 ]; then
+  safehouse_args=("--append-profile=$HOME/.config/safehouse/age-se.sb" "${safehouse_args[@]}")
 fi
 
 if [ "$safehouse_aws_enabled" = 1 ] && [ "$safehouse_uses_full_env" != 1 ]; then
