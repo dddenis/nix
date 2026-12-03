@@ -1,5 +1,6 @@
 model = "gpt-6-astra"
 model_reasoning_effort = "max"
+cli_auth_credentials_store = "keyring"
 
 [tui]
 status_line = ["model-with-reasoning", "current-dir", "context-remaining", "five-hour-limit", "weekly-limit", "task-progress"]
