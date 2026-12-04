@@ -8,7 +8,7 @@
 let
   cfg = config.ddd.programs.herdr;
   herdrConfigPath = "${config.home.configPath}/modules/home-manager/programs/herdr";
-  lsof = if pkgs.stdenv.isDarwin then "/usr/sbin/lsof" else "${pkgs.lsof}/bin/lsof";
+  lsof = if pkgs.stdenv.hostPlatform.isDarwin then "/usr/sbin/lsof" else "${pkgs.lsof}/bin/lsof";
   restartAgents = pkgs.writeShellScriptBin "herd-restart-agents" ''
     exec ${pkgs.python3}/bin/python3 -I -B -c \
       'import sys; sys.path.insert(0, sys.argv.pop(1)); from cli import main; sys.exit(main(herdr=sys.argv.pop(1), profile_bin=sys.argv.pop(1), lsof=sys.argv.pop(1)))' \

@@ -30,7 +30,7 @@ in
     type = lib.types.listOf lib.types.nonEmptyStr;
   };
 
-  config = lib.mkIf (pkgs.stdenv.isDarwin && cfg.names != [ ]) {
+  config = lib.mkIf (pkgs.stdenv.hostPlatform.isDarwin && cfg.names != [ ]) {
     home.packages = [ terminfo ];
     home.sessionVariables = {
       TERMINFO_DIRS = terminfoDirs;

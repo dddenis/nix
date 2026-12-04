@@ -13,11 +13,12 @@ in
     programs.fzf = {
       enable = true;
 
-      changeDirWidgetCommand = "${fd} --type d";
-      changeDirWidgetOptions = [ "--preview '${tree} -C {} | head -200'" ];
+      changeDirWidget.command = "${fd} --type d";
+      changeDirWidget.options = [ "--preview '${tree} -C {} | head -200'" ];
       defaultCommand = "${fd} --type f --hidden --exclude .git";
       defaultOptions = [ "--height 40%" "--border" ];
-      fileWidgetCommand = "${fd} --type f --hidden --exclude .git";
+      fileWidget.command = "${fd} --type f --hidden --exclude .git";
+      historyWidget.command = "";
     };
 
     programs.zsh.initContent = ''

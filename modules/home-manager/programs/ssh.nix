@@ -26,7 +26,7 @@ in
         KexAlgorithms = "^mlkem768x25519-sha256,sntrup761x25519-sha512";
       };
 
-      extraConfig = lib.mkIf pkgs.stdenv.isDarwin ''
+      extraConfig = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin ''
         UseKeychain yes
       '';
     };

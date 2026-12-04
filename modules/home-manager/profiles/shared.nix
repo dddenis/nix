@@ -1,7 +1,7 @@
 { config, pkgs, lib, inputs, outputs, ... }:
 
 let
-  homePath = if pkgs.stdenv.isDarwin then "/Users" else "/home";
+  homePath = if pkgs.stdenv.hostPlatform.isDarwin then "/Users" else "/home";
 
   caches = {
     "https://cache.nixos.org" = "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=";
@@ -96,14 +96,14 @@ in
       xdg.configFile."nixpkgs/config.nix".text = "{ allowUnfree = true; }";
     }
 
-    (lib.mkIf pkgs.stdenv.isLinux {
+    (lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       home.packages = with pkgs; [
         wl-clipboard
         xclip
       ];
     })
 
-    (lib.mkIf pkgs.stdenv.isDarwin {
+    (lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
       home.packages = with pkgs; [
         # Use a non-setuid ps so Safehouse can run it.
         unixtools.ps
