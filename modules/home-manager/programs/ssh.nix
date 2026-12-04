@@ -23,6 +23,7 @@ in
         ControlMaster = "no";
         ControlPath = "~/.ssh/master-%r@%n:%p";
         ControlPersist = "no";
+        KexAlgorithms = "^mlkem768x25519-sha256,sntrup761x25519-sha512";
       };
 
       extraConfig = lib.mkIf pkgs.stdenv.isDarwin ''
