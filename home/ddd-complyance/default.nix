@@ -11,6 +11,7 @@ in
 
   home.packages = with pkgs; [
     _1password-cli
+    age
     age-plugin-se
     sops
 
