@@ -136,6 +136,10 @@ let
         # -I keeps host Python imports independent of the project and PYTHONPATH.
         launcher=(${pkgs.python3}/bin/python3 -I ${./herdr-session-relay.py} ${lib.escapeShellArg name} "''${launcher[@]}")
       ''}
+      # The filter starts outside Safehouse too. In a devenv project that runs its
+      # processes under process-compose, the agent gets status, logs, start, stop
+      # and restart, and never the socket of process-compose itself.
+      launcher=(${pkgs.python3}/bin/python3 -I ${./process-compose-filter.py} "''${launcher[@]}")
 
       exec "''${launcher[@]}" \
         --enable=agent-browser,clipboard,keychain,process-control,age-se \

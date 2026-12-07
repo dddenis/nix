@@ -18,10 +18,18 @@
     (remote unix-socket
         (path-literal "/nix/var/nix/daemon-socket/socket")))
 
-;; devenv process-compose sockets: status, logs, and resource metrics.
-(allow network-outbound
-    (remote unix-socket
-        (path-regex #"^(/private)?/tmp/devenv-[0-9a-f]+/pc\.sock$")))
+;; Each agent launch keeps the sandbox profile and socket of its Herdr relay
+;; and its process-compose filter here. An agent launched without one has no
+;; per-launch profile that denies these directories, and could rewrite another
+;; launch's profile before Safehouse reads it. A launch's own profile comes
+;; later and allows its own files again.
+(deny file-read* file-write*
+    (regex #"^/private/tmp/(process-compose-filters|herdr-session-relays)-[0-9]+"))
+
+;; process-compose looks for its config folder (TUI settings and shortcuts)
+;; before it sets up its logger. When the sandbox hides the folder, every
+;; command prints two JSON debug lines ahead of its output.
+(allow file-read* (home-subpath "/.config/process-compose"))
 
 ;; tsx CLI IPC sockets: $TMPDIR/tsx-<uid>/<pid>.pipe
 (allow network-bind network-inbound
