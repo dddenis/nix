@@ -26,6 +26,9 @@ in
           echo "$@" >> "$target"
           chmod +x "$target"
         }
+
+        devenv_no_tui() { command devenv --no-tui "$@"; }
+        DEVENV_BIN=devenv_no_tui
       '';
     };
   };
