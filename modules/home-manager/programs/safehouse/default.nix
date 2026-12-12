@@ -5,11 +5,11 @@ let
 
   safehouse = pkgs.stdenvNoCC.mkDerivation {
     pname = "agent-safehouse";
-    version = "0.12.0";
+    version = "0.14.0";
 
     src = pkgs.fetchurl {
-      url = "https://github.com/eugene1g/agent-safehouse/releases/download/v0.12.0/safehouse.sh";
-      hash = "sha256-YpjkyOjAZovS952Pjaf2BQccCx8VMo8mMwR4Pbb+KCk=";
+      url = "https://github.com/eugene1g/agent-safehouse/releases/download/v0.14.0/safehouse.sh";
+      hash = "sha256-Uj3x9UG4gMCaVGTQFGLxIFFqWTFlUo3tg599z+7pE8k=";
     };
 
     dontUnpack = true;

@@ -52,9 +52,6 @@
 (allow file-read* file-write* (home-subpath "/.local/share/nvim"))
 (allow file-read* file-write* (home-subpath "/.cache/nvim"))
 
-;; User-installed binaries (claude, hasura, etc.)
-(allow file-read* (home-subpath "/.local/bin"))
-
 ;; Bun-installed binaries (codex, etc.)
 ;; bin/ entries are symlinks into install/global/node_modules, so the whole
 ;; cache subtree needs read access for module resolution.

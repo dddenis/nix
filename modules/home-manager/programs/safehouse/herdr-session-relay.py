@@ -191,7 +191,9 @@ def policy_text(relay_root, launch_dir, relay_socket, upstream_socket):
     (remote unix-socket (path-literal {quoted(relay_socket)})))
 ;; Keep the full Herdr control API blocked even with broader user profiles.
 (deny network-outbound
-    (remote unix-socket (path-literal {quoted(upstream_socket)})))
+    (remote unix-socket (path-literal {quoted(upstream_socket)}))
+    (remote unix-socket
+        (path-regex (string-append "^" HOME_DIR "/\\\\.config/herdr/(sessions/[^/]+/)?herdr\\\\.sock$"))))
 """
 
 
