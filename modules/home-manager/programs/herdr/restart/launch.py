@@ -14,7 +14,7 @@ import tempfile
 from adapters import Unsupported, agent_process, restart_options
 
 
-KINDS = {"codex", "claude", "opencode"}
+KINDS = {"codex", "claude"}
 STORE = r"/nix/store/[a-z0-9]{32}-[^/]+"
 SHELL = re.compile(STORE + r"/bin/(?:ba)?sh\Z")
 SAFEHOUSE = re.compile(r"/nix/store/[a-z0-9]{32}-agent-safehouse-[^/]+/bin/safehouse\Z")
@@ -271,8 +271,6 @@ def _legacy(process, kind, pane):
             raise Unsupported("duplicate Safehouse environment")
         env[key] = value
     expected = {"AGENT_BROWSER_ARGS": "--no-sandbox"}
-    if kind == "opencode":
-        expected["OPENCODE_ENABLE_EXA"] = "1"
     if kind in RELAY_KINDS and "HERDR_ENV" in env:
         expected.update(HERDR_ENV="1", HERDR_PANE_ID=pane)
         relay = env.get("HERDR_SOCKET_PATH", "")

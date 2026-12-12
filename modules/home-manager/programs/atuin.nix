@@ -22,7 +22,7 @@ in
         inline_height = 20;
         sync.records = true;
         history_filter = [
-          ''^(\S*/)?(claude|codex|opencode|pi)\s.*${uuid}''
+          ''^(\S*/)?(claude|codex|pi)\s.*${uuid}''
           ''(^|[\s=:'"<>])(/private)?/(tmp|var/folders)/''
         ];
       };

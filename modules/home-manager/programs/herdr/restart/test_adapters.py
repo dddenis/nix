@@ -22,7 +22,7 @@ class OptionsTests(unittest.TestCase):
         )
 
     def test_unsafe_shapes_fail_closed(self):
-        cases = [("codex", ["exec", "hi"]), ("codex", ["--remote", "ws://host"]), ("codex", ["fork", SESSION_ID]), ("claude", ["--fork-session"]), ("claude", ["--print", "hi"]), ("opencode", ["attach", "http://localhost"])]
+        cases = [("codex", ["exec", "hi"]), ("codex", ["--remote", "ws://host"]), ("codex", ["fork", SESSION_ID]), ("claude", ["--fork-session"]), ("claude", ["--print", "hi"])]
         for kind, argv in cases:
             with self.subTest(kind=kind, argv=argv), self.assertRaises(Unsupported):
                 restart_options(kind, argv, "/work")
@@ -73,7 +73,7 @@ class ProcessTests(unittest.TestCase):
 
 class ResumeTests(unittest.TestCase):
     def test_session_file_paths_are_not_resume_references(self):
-        for kind in ("codex", "claude", "opencode"):
+        for kind in ("codex", "claude"):
             with self.subTest(kind=kind), self.assertRaises(Unsupported):
                 resume_arguments(kind, {"kind": "path", "value": "/work/session.jsonl"}, "/work")
 
@@ -87,12 +87,6 @@ class ResumeTests(unittest.TestCase):
     def test_reference_cannot_cross_agent_kind(self):
         with self.assertRaises(Unsupported):
             resume_arguments("claude", {"agent": "codex", "kind": "id", "value": SESSION_ID}, "/work")
-
-    def test_opencode_ids_cannot_be_paths_or_selectors(self):
-        self.assertEqual(resume_arguments("opencode", {"kind": "id", "value": "ses_abc123XYZ"}, "/work"), ["--session", "ses_abc123XYZ"])
-        for value in ["latest", "ses_../../file", "ses_"]:
-            with self.subTest(value=value), self.assertRaises(Unsupported):
-                resume_arguments("opencode", {"kind": "id", "value": value}, "/work")
 
 
 @unittest.skipUnless(shutil.which("lsof"), "native writer inspection requires lsof")

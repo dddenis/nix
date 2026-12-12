@@ -29,7 +29,6 @@ let
       name,
       command,
       commandArgs ? [ ],
-      commandEnv ? [ ],
       safehouseArgs ? [ ],
       herdrSessionRelay ? false,
     }:
@@ -120,7 +119,6 @@ let
 
       if [ "''${APP_SANDBOX_CONTAINER_ID:-}" = "agent-safehouse" ]; then
         export AGENT_BROWSER_ARGS="$agent_browser_args"
-        ${lib.optionalString (commandEnv != [ ]) "export ${lib.escapeShellArgs commandEnv}"}
         exec "${command}" ${lib.escapeShellArgs commandArgs} "''${agent_args[@]}"
       fi
 
@@ -128,7 +126,7 @@ let
         safehouse_args=("--env-pass=TMUX,TMUX_PANE" "''${safehouse_args[@]}")
       fi
 
-      command_env=("AGENT_BROWSER_ARGS=$agent_browser_args" ${lib.escapeShellArgs commandEnv})
+      command_env=("AGENT_BROWSER_ARGS=$agent_browser_args")
 
       launcher=(${safe}/bin/safe)
       ${lib.optionalString herdrSessionRelay ''
@@ -171,19 +169,12 @@ let
     herdrSessionRelay = true;
   };
 
-  opencode = mkAgentWrapper {
-    name = "opencode";
-    command = "$HOME/.cache/.bun/bin/opencode";
-    commandArgs = [ "--auto" ];
-    commandEnv = [ "OPENCODE_ENABLE_EXA=1" ];
-  };
-
 in
 {
   options.ddd.programs.safehouse.enable = lib.mkEnableOption "agent-safehouse";
 
   config = lib.mkIf cfg.enable {
-    home.packages = [ safehouse safe claude codex opencode ];
+    home.packages = [ safehouse safe claude codex ];
 
     xdg.configFile."safehouse/nix.sb".source =
       config.lib.file.mkOutOfStoreSymlink

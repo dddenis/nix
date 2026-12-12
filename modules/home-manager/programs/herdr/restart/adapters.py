@@ -15,24 +15,21 @@ class Unsupported(ValueError):
     """A launch cannot be safely reproduced or stopped."""
 
 
-KINDS = frozenset({"codex", "claude", "opencode"})
+KINDS = frozenset({"codex", "claude"})
 _VALUES = {
     "codex": set("--config -c --enable --disable --model -m --local-provider --profile -p --sandbox -s --add-dir --ask-for-approval -a".split()),
     "claude": set("--model --fallback-model --effort --agent --settings --setting-sources --permission-mode --system-prompt-file --append-system-prompt-file --name -n".split()),
-    "opencode": set("--model -m --agent --log-level".split()),
 }
 _BOOLEANS = {
     "codex": set("--oss --strict-config --approve-for-me --dangerously-bypass-hook-trust --search --no-alt-screen".split()),
     "claude": set("--verbose --strict-mcp-config --allow-dangerously-skip-permissions --disable-slash-commands --chrome --no-chrome --ide".split()),
-    "opencode": {"--print-logs"},
 }
-_DEFAULTS = {"codex": {"--dangerously-bypass-approvals-and-sandbox", "--no-daemon"}, "claude": {"--dangerously-skip-permissions"}, "opencode": {"--auto"}}
-_SELECTORS = {"codex": set(), "claude": {"--resume", "-r", "--session-id"}, "opencode": {"--session", "-s"}}
-_CONTINUE = {"codex": {"--last", "--all"}, "claude": {"--continue", "-c"}, "opencode": {"--continue", "-c"}}
+_DEFAULTS = {"codex": {"--dangerously-bypass-approvals-and-sandbox", "--no-daemon"}, "claude": {"--dangerously-skip-permissions"}}
+_SELECTORS = {"codex": set(), "claude": {"--resume", "-r", "--session-id"}}
+_CONTINUE = {"codex": {"--last", "--all"}, "claude": {"--continue", "-c"}}
 _SUBCOMMANDS = {
     "codex": set("agents exec e review login logout mcp plugin app-server remote-control app completion update doctor sandbox debug apply a queue archive delete migrate-rollouts unarchive fork cloud exec-server features help".split()),
     "claude": set("agents attach auth auto-mode daemon doctor install mcp plugin remote-control respawn rm self-hosted-runner setup-token stop kill update upgrade".split()),
-    "opencode": set("acp agent attach auth completion debug export import mcp models pr run serve session stats upgrade uninstall web github".split()),
 }
 
 
@@ -73,9 +70,6 @@ def restart_options(kind: str, argv: list[str], cwd: str) -> list[str]:
                 continue
             if not positional and token in _SUBCOMMANDS[kind]:
                 raise Unsupported(f"{kind}: noninteractive or unsupported subcommand {token}")
-            if kind == "opencode":
-                if positional or _path(token, cwd) != os.path.realpath(cwd):
-                    raise Unsupported("opencode: project argument does not match saved cwd")
             positional = True
             continue
         if flag in _DEFAULTS[kind] | _BOOLEANS[kind] | _CONTINUE[kind]:
@@ -88,7 +82,7 @@ def restart_options(kind: str, argv: list[str], cwd: str) -> list[str]:
             if not equal and i < len(argv) and not argv[i].startswith("-"):
                 i += 1
             continue
-        drop = flag in {"--image", "-i"} and kind == "codex" or flag == "--prompt" and kind == "opencode"
+        drop = flag in {"--image", "-i"} and kind == "codex"
         directory = kind == "codex" and flag in {"-C", "--cd"}
         # Claude's variadic flags are accepted only in = form: otherwise a trailing
         # prompt and a second config/dir value cannot be distinguished safely.
@@ -127,7 +121,7 @@ def _executable_kind(path):
     name = os.path.basename(path)
     if name in KINDS:
         return name
-    if re.fullmatch(r"\.(codex|claude|opencode)-wrapped", name):
+    if re.fullmatch(r"\.(codex|claude)-wrapped", name):
         return name[1:-8]
     return None
 
@@ -191,16 +185,12 @@ def resume_arguments(kind: str, reference: dict, cwd: str) -> list[str]:
         raise Unsupported("missing exact durable session reference")
     if reference.get("kind") != "id":
         raise Unsupported(f"{kind}: requires an exact session ID")
-    if kind in {"codex", "claude"}:
-        try:
-            if str(uuid.UUID(value)) != value.lower():
-                raise ValueError("not a canonical UUID")
-        except ValueError as exc:
-            raise Unsupported(f"{kind}: session ID must be a full UUID") from exc
-        return ["resume", value, "-C", cwd] if kind == "codex" else ["--resume", value]
-    if not re.fullmatch(r"ses_[A-Za-z0-9]+", value):
-        raise Unsupported("opencode: invalid session ID")
-    return ["--session", value]
+    try:
+        if str(uuid.UUID(value)) != value.lower():
+            raise ValueError("not a canonical UUID")
+    except ValueError as exc:
+        raise Unsupported(f"{kind}: session ID must be a full UUID") from exc
+    return ["resume", value, "-C", cwd] if kind == "codex" else ["--resume", value]
 
 
 def codex_writer_owns_session(pid: int, session_id: str, lsof: str) -> bool:
@@ -275,8 +265,4 @@ def shutdown_keys(kind: str) -> list[str]:
     # https://code.claude.com/docs/en/interactive-mode
     # No Enter or slash command is ever sent. Custom bindings can prevent exit;
     # the caller must time out without force-killing or starting another writer.
-    if kind in {"codex", "claude"}:
-        return ["ctrl+c", "ctrl+c"]
-    # https://opencode.ai/docs/keybinds/: app_exit includes <leader>q,
-    # default leader Ctrl+X. Unlike Ctrl+D this does not delete draft characters.
-    return ["ctrl+x", "q"]
+    return ["ctrl+c", "ctrl+c"]

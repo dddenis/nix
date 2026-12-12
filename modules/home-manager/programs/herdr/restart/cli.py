@@ -362,7 +362,7 @@ Saved conversations, working directories and supported launch options are retain
 Restart commands begin with a space to keep them out of Atuin history.
 Working/blocked/unknown agents and ambiguous launches are skipped. Recipes are
 recorded by the managed agent wrappers; recognized older launches can be recovered.
-Supported managed Safehouse launchers: codex, claude and opencode.
+Supported managed Safehouse launchers: codex and claude.
 Private recipes live in $XDG_STATE_HOME/herdr/restart, defaulting to
 ~/.local/state/herdr/restart. Agents need working Herdr state/session integrations;
 non-default sockets may require an explicit Safehouse socket profile.

@@ -75,7 +75,7 @@ class RelayValidationTests(unittest.TestCase):
 
 class RelayLaunchTests(unittest.TestCase):
     def test_unknown_agent_is_rejected(self):
-        with patch("sys.argv", ["relay", "opencode", "/usr/bin/true"]), \
+        with patch("sys.argv", ["relay", "unknown", "/usr/bin/true"]), \
                 patch.object(relay.os, "execv") as execv, self.assertRaises(ValueError):
             relay.main()
         execv.assert_not_called()
