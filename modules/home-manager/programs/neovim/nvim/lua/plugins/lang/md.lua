@@ -1,11 +1,7 @@
 return {
     {
-        "iamcco/markdown-preview.nvim",
-        cmd = { "MarkdownPreviewToggle", "MarkdownPreview", "MarkdownPreviewStop" },
+        "MeanderingProgrammer/render-markdown.nvim",
         ft = { "markdown" },
-        build = function()
-            vim.cmd([[Lazy load markdown-preview.nvim]])
-            vim.fn["mkdp#util#install"]()
-        end,
+        opts = {},
     },
 }
