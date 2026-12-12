@@ -10,7 +10,9 @@ in
     programs.starship = {
       enable = true;
 
-      settings = lib.importTOML ./nerd-font-symbols.toml // {
+      settings = lib.recursiveUpdate
+        (lib.importTOML ./nerd-font-symbols.toml)
+        (lib.importTOML ./no-bold-styles.toml) // {
         palette = "gruvbox_material";
         palettes.gruvbox_material = {
           red = "#ea6962";

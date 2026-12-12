@@ -1,0 +1,344 @@
+[aws]
+style = "yellow"
+
+[azure]
+style = "blue"
+
+[[battery.display]]
+threshold = 10
+style = "red"
+
+[buf]
+style = "blue"
+
+[bun]
+style = "red"
+
+[c]
+style = "149"
+
+[[claude_context.display]]
+threshold = 0.0
+style = "green"
+hidden = true
+
+[[claude_context.display]]
+threshold = 30.0
+style = "green"
+hidden = false
+
+[[claude_context.display]]
+threshold = 60.0
+style = "yellow"
+hidden = false
+
+[[claude_context.display]]
+threshold = 80.0
+style = "red"
+hidden = false
+
+[[claude_cost.display]]
+threshold = 0.0
+style = "green"
+hidden = true
+
+[[claude_cost.display]]
+threshold = 1.0
+style = "yellow"
+hidden = false
+
+[[claude_cost.display]]
+threshold = 5.0
+style = "red"
+hidden = false
+
+[claude_model]
+style = "blue"
+
+[cmake]
+style = "blue"
+
+[cmd_duration]
+style = "yellow"
+
+[cobol]
+style = "blue"
+
+[conda]
+style = "green"
+
+[container]
+style = "red dimmed"
+
+[cpp]
+style = "149"
+
+[crystal]
+style = "red"
+
+[daml]
+style = "cyan"
+
+[dart]
+style = "blue"
+
+[deno]
+style = "green"
+
+[directory]
+style = "cyan"
+
+[direnv]
+style = "bright-yellow"
+
+[docker_context]
+style = "blue"
+
+[dotnet]
+style = "blue"
+
+[elixir]
+style = "purple"
+
+[elm]
+style = "cyan"
+
+[erlang]
+style = "red"
+
+[fennel]
+style = "green"
+
+[fill]
+style = "black"
+
+[fortran]
+style = "purple"
+
+[fossil_branch]
+style = "purple"
+
+[fossil_metrics]
+added_style = "green"
+deleted_style = "red"
+
+[gcloud]
+style = "blue"
+
+[git_branch]
+style = "purple"
+
+[git_commit]
+style = "green"
+
+[git_metrics]
+added_style = "green"
+deleted_style = "red"
+
+[git_state]
+style = "yellow"
+
+[git_status]
+style = "red"
+
+[gleam]
+style = "#FFAFF3"
+
+[golang]
+style = "cyan"
+not_capable_style = "red"
+
+[gradle]
+style = "bright-cyan"
+
+[guix_shell]
+style = "yellow"
+
+[haskell]
+style = "purple"
+
+[haxe]
+style = "fg:202"
+
+[helm]
+style = "white"
+
+[hg_branch]
+style = "purple"
+
+[hg_state]
+style = "yellow"
+
+[hostname]
+style = "green dimmed"
+
+[jj_bookmark]
+style = "purple"
+
+[jj_change]
+prefix_style = "green"
+change_offset_style = ""
+
+[jj_metrics]
+added_style = "green"
+deleted_style = "red"
+
+[jj_status]
+style = "red"
+
+[jobs]
+style = "blue"
+
+[julia]
+style = "purple"
+
+[kotlin]
+style = "blue"
+
+[kubernetes]
+style = "cyan"
+
+[localip]
+style = "yellow"
+
+[lua]
+style = "blue"
+
+[maven]
+style = "bright-cyan"
+
+[memory_usage]
+style = "white dimmed"
+
+[meson]
+style = "blue"
+
+[mise]
+style = "purple"
+
+[mojo]
+style = "208"
+
+[nats]
+style = "purple"
+
+[netns]
+style = "blue dimmed"
+
+[nim]
+style = "yellow"
+
+[nix_shell]
+style = "blue"
+
+[nodejs]
+style = "green"
+not_capable_style = "red"
+
+[ocaml]
+style = "yellow"
+
+[odin]
+style = "bright-blue"
+
+[opa]
+style = "blue"
+
+[openstack]
+style = "yellow"
+
+[os]
+style = "white"
+
+[package]
+style = "208"
+
+[perl]
+style = "149"
+
+[php]
+style = "147"
+
+[pijul_channel]
+style = "purple"
+
+[pixi]
+style = "yellow"
+
+[pulumi]
+style = "5"
+
+[purescript]
+style = "white"
+
+[python]
+style = "yellow"
+
+[quarto]
+style = "#75AADB"
+
+[raku]
+style = "149"
+
+[red]
+style = "red"
+
+[rlang]
+style = "blue"
+
+[ruby]
+style = "red"
+
+[rust]
+style = "red"
+
+[scala]
+style = "red"
+
+[shell]
+style = "white"
+
+[shlvl]
+style = "yellow"
+
+[singularity]
+style = "blue dimmed"
+
+[solidity]
+style = "blue"
+
+[spack]
+style = "blue"
+
+[status]
+style = "red"
+
+[sudo]
+style = "blue"
+
+[swift]
+style = "202"
+
+[terraform]
+style = "105"
+
+[time]
+style = "yellow"
+
+[typst]
+style = "#0093A7"
+
+[vagrant]
+style = "cyan"
+
+[vcsh]
+style = "yellow"
+
+[vlang]
+style = "blue"
+
+[xmake]
+style = "green"
+
+[zig]
+style = "yellow"
