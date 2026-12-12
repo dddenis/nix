@@ -28,7 +28,5 @@
       };
 
       homeModules.default = import ./modules/home-manager;
-
-      templates = import ./templates { inherit (self) lib; };
     });
 }
