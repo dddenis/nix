@@ -73,7 +73,6 @@ return {
             vim.lsp.enable({
                 "astro",
                 "bashls",
-                "elixirls",
                 "eslint",
                 "gleam",
                 "gopls",
