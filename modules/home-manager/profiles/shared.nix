@@ -70,7 +70,6 @@ in
       };
 
       ddd.programs = {
-        atool.enable = true;
         atuin.enable = true;
         bat.enable = true;
         claude-code.enable = true;
@@ -84,6 +83,7 @@ in
         less.enable = true;
         lf.enable = true;
         opencode.enable = true;
+        ouch.enable = true;
         process-compose.enable = true;
         ripgrep.enable = true;
         ssh.enable = true;

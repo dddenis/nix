@@ -1,6 +1,5 @@
 {
   imports = [
-    ./atool.nix
     ./atuin.nix
     ./aws.nix
     ./bat.nix
@@ -19,6 +18,7 @@
     ./neovim
     ./omp
     ./opencode
+    ./ouch.nix
     ./process-compose
     ./rclone.nix
     ./ripgrep.nix
