@@ -43,6 +43,10 @@
     (remote unix-socket
         (path-regex #"^(/private)?/tmp/tsx-[0-9]+/[0-9]+\.pipe$")))
 
+(allow network-bind
+    (local unix-socket
+        (path-regex (string-append "^" HOME_DIR "/\\.agent-browser/[^/]+\\.tmp$"))))
+
 (allow file-read* (home-subpath "/.config/nvim"))
 (allow file-read* file-write* (home-subpath "/.local/state/nvim"))
 (allow file-read* file-write* (home-subpath "/.local/share/nvim"))
