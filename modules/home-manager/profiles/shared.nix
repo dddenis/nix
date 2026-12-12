@@ -59,7 +59,6 @@ in
       programs = {
         fd.enable = true;
         home-manager.enable = true;
-        nix-index.enable = true;
         zoxide.enable = true;
 
         readline = {
