@@ -88,6 +88,7 @@ in
         process-compose.enable = true;
         ripgrep.enable = true;
         ssh.enable = true;
+        starship.enable = true;
         tmux.enable = true;
         vim.enable = true;
         zsh.enable = true;

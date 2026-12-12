@@ -24,6 +24,7 @@
     ./ripgrep.nix
     ./safehouse
     ./ssh.nix
+    ./starship
     ./tmux
     ./wezterm
     ./zsh
