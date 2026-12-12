@@ -18,7 +18,6 @@ in
       sideloadInitLua = true;
       extraWrapperArgs = [ "--set" "CC" "${pkgs.gcc}/bin/gcc" ];
       extraPackages = with pkgs.unstable; [
-        clojure-lsp
         gopls
         lua-language-server
         nil
