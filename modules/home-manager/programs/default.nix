@@ -16,7 +16,6 @@
     ./less.nix
     ./lf
     ./neovim
-    ./omp
     ./opencode
     ./ouch.nix
     ./process-compose

@@ -14,12 +14,12 @@ import tempfile
 from adapters import Unsupported, agent_process, restart_options
 
 
-KINDS = {"omp", "codex", "claude", "opencode"}
+KINDS = {"codex", "claude", "opencode"}
 STORE = r"/nix/store/[a-z0-9]{32}-[^/]+"
 SHELL = re.compile(STORE + r"/bin/(?:ba)?sh\Z")
 SAFEHOUSE = re.compile(r"/nix/store/[a-z0-9]{32}-agent-safehouse-[^/]+/bin/safehouse\Z")
 RELAY = re.compile(r"/(?:private/)?tmp/herdr-session-relays-[0-9]+/pane-[\w-]+/relay\.sb\Z")
-RELAY_KINDS = {"codex", "claude", "omp"}
+RELAY_KINDS = {"codex", "claude"}
 BASE_FEATURES = {"agent-browser", "clipboard", "keychain", "process-control"}
 FEATURES = BASE_FEATURES | {"docker", "microphone"}
 
@@ -86,13 +86,11 @@ def _directory(socket_path, create=False):
     return directory
 
 
-def _safe_options(args, *, legacy=False, kind=None):
+def _safe_options(args, *, legacy=False):
     """Keep paths/features, never environment assignments or runtime relay policy."""
     result = []
     config = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config")))
     defaults = {str(config / "safehouse/nix.sb")}
-    if kind == "omp":
-        defaults.add(str(config / "safehouse/omp.sb"))
     index = 0
     while index < len(args):
         token = args[index]
@@ -115,7 +113,7 @@ def _safe_options(args, *, legacy=False, kind=None):
             if any(feature not in FEATURES for feature in features):
                 raise Unsupported("unsupported Safehouse feature")
             if legacy:
-                features = [f for f in features if f not in BASE_FEATURES and not (kind == "omp" and f == "microphone")]
+                features = [f for f in features if f not in BASE_FEATURES]
             result.extend("--enable=" + feature for feature in features)
         elif key == "--env-pass":
             if not legacy or value != "TMUX,TMUX_PANE":
@@ -189,7 +187,7 @@ def record_main(argv=None) -> int:
         }
         try:
             safe, native = _split_wrapper(raw)
-            safe = _safe_options(safe, legacy=True, kind=kind)
+            safe = _safe_options(safe, legacy=True)
             record.update(safehouse_args=safe, agent_args=restart_options(kind, native, record["cwd"]))
             # Ambient browser arguments are otherwise lost by a new shell command.
             if os.environ.get("AGENT_BROWSER_ARGS"):
@@ -248,7 +246,7 @@ def _outer_options(process, kind, launcher, depth=0):
     target = words[1].replace("${HOME}", str(Path.home())).replace("$HOME", str(Path.home()))
     if words[0] == "exec" and target == launcher:
         safe, native = _split_wrapper(words[2:-1] + argv[2:])
-        return _safe_options(safe, legacy=True, kind=kind), native
+        return _safe_options(safe, legacy=True), native
     if SHELL.fullmatch(words[0]) and len(words) == 3:
         return _outer_options({"argv": words[:2] + argv[2:]}, kind, launcher, depth + 1)
     raise Unsupported("outer launcher is not a known stable-profile delegate")
@@ -262,7 +260,7 @@ def _legacy(process, kind, pane):
         separator = argv.index("--", 2)
     except ValueError as exc:
         raise Unsupported("missing Safehouse command boundary") from exc
-    safe = _safe_options(argv[2:separator], legacy=True, kind=kind)
+    safe = _safe_options(argv[2:separator], legacy=True)
     relay_profiles = [arg.removeprefix("--append-profile=") for arg in argv[2:separator]
                       if arg.startswith("--append-profile=") and RELAY.fullmatch(arg.removeprefix("--append-profile="))]
     rest = argv[separator + 1:]
@@ -287,13 +285,8 @@ def _legacy(process, kind, pane):
         raise Unsupported("relay policy has no matching relay environment")
     if env != expected or not rest:
         raise Unsupported("custom or missing Safehouse command environment")
-    command = rest[0]
-    if kind == "omp":
-        valid = re.fullmatch(r"/nix/store/[a-z0-9]{32}-omp-[^/]+/bin/omp", command)
-    else:
-        expected_command = Path.home() / (".local/bin/claude" if kind == "claude" else f".cache/.bun/bin/{kind}")
-        valid = command == str(expected_command)
-    if not valid:
+    expected_command = Path.home() / (".local/bin/claude" if kind == "claude" else f".cache/.bun/bin/{kind}")
+    if rest[0] != str(expected_command):
         raise Unsupported("unrecognized Safehouse agent executable")
     return safe, rest[1:]
 

@@ -14,7 +14,7 @@ from adapters import Unsupported
 HASH = "a" * 32
 BASH = f"/nix/store/{HASH}-bash-5/bin/bash"
 SAFEHOUSE = f"/nix/store/{HASH}-agent-safehouse-0.12.0/bin/safehouse"
-OMP = f"/nix/store/{HASH}-omp-18.4.4/bin/omp"
+CLAUDE = str(Path.home() / ".local/bin/claude")
 
 
 class LaunchSafetyTests(unittest.TestCase):
@@ -35,21 +35,20 @@ class LaunchSafetyTests(unittest.TestCase):
         self.addCleanup(self.socket.close)
         self.profile = str(Path.home() / ".nix-profile/bin")
         self.cwd = str(self.root)
-        self.agent = {"agent": "omp", "pane_id": "w1:p1"}
+        self.agent = {"agent": "claude", "pane_id": "w1:p1"}
         self.info = {
             "pane_id": "w1:p1", "shell_pid": 10,
             "foreground_process_group_id": 20,
             "foreground_processes": [
-                {"pid": 30, "name": "omp", "argv": [OMP], "cwd": self.cwd},
+                {"pid": 30, "name": "claude", "argv": [CLAUDE, "--dangerously-skip-permissions"], "cwd": self.cwd},
                 {"pid": 20, "name": "bash", "cwd": self.cwd,
                  "argv": [BASH, SAFEHOUSE,
                           "--append-profile=" + str(self.root / "config/safehouse/nix.sb"),
                           "--enable=agent-browser", "--enable=clipboard", "--enable=keychain",
                           "--enable=process-control", "--env-pass=TMUX,TMUX_PANE",
-                          "--enable=microphone",
-                          "--append-profile=" + str(self.root / "config/safehouse/omp.sb"),
                           "--enable=docker", "--env=./.env", "--",
-                          "AGENT_BROWSER_ARGS=--no-sandbox", OMP]},
+                          "AGENT_BROWSER_ARGS=--no-sandbox", CLAUDE,
+                          "--dangerously-skip-permissions"]},
             ],
         }
         self.ps = patch.object(launch, "_ps", side_effect=self.process_field)
@@ -65,7 +64,7 @@ class LaunchSafetyTests(unittest.TestCase):
     def record(self, *args):
         with patch.dict(os.environ, {"HERDR_SOCKET_PATH": self.socket_path, "HERDR_PANE_ID": "w1:p1"}), \
                 patch.object(os, "getppid", return_value=20), patch.object(os, "getcwd", return_value=self.cwd):
-            launch.record_main(["omp", self.profile + "/omp", "20", "--", *args])
+            launch.record_main(["claude", self.profile + "/claude", "20", "--", *args])
         return launch._directory(self.socket_path) / "20.json"
 
     def test_legacy_preserves_project_options_without_replaying_prompt(self):
@@ -74,7 +73,7 @@ class LaunchSafetyTests(unittest.TestCase):
         recipe = self.recipe()
         self.assertEqual(recipe["safehouse_args"], ["--enable=docker", "--env=./.env"])
         self.assertEqual(recipe["agent_args"], [])
-        self.assertEqual(recipe["launcher"], self.profile + "/omp")
+        self.assertEqual(recipe["launcher"], self.profile + "/claude")
         self.assertEqual(recipe["cwd"], self.cwd)
         self.assertFalse(launch.state_root().exists())
 
@@ -141,18 +140,18 @@ class LaunchSafetyTests(unittest.TestCase):
         self.assertFalse(launch.state_root().exists())
 
     def test_outer_script_environment_and_shell_expansion_are_rejected(self):
-        process = {"argv": [BASH, f"/nix/store/{HASH}-omp-script"]}
+        process = {"argv": [BASH, f"/nix/store/{HASH}-claude-script"]}
         scripts = [
-            'export TOKEN=secret\nexec "$HOME/.nix-profile/bin/omp" "$@"',
-            'exec "$HOME/.nix-profile/bin/omp" --safehouse --env=$(printenv TOKEN) -- "$@"',
-            'exec "$HOME/.nix-profile/bin/omp" $@',
+            'export TOKEN=secret\nexec "$HOME/.nix-profile/bin/claude" "$@"',
+            'exec "$HOME/.nix-profile/bin/claude" --safehouse --env=$(printenv TOKEN) -- "$@"',
+            'exec "$HOME/.nix-profile/bin/claude" $@',
         ]
         for text in scripts:
             with self.subTest(text=text), patch.object(Path, "stat") as info, \
                     patch.object(Path, "read_text", return_value=text):
                 info.return_value.st_size = len(text)
                 with self.assertRaises(Unsupported):
-                    launch._outer_options(process, "omp", self.profile + "/omp")
+                    launch._outer_options(process, "claude", self.profile + "/claude")
 
     def test_legacy_codex_relay_is_recreated_not_replayed(self):
         relay = "/private/tmp/herdr-session-relays-501/pane-abcdef/"
@@ -171,11 +170,10 @@ class LaunchSafetyTests(unittest.TestCase):
         with self.assertRaisesRegex(Unsupported, "no matching relay"):
             launch._legacy(process, "codex", "w1:p1")
 
-    def test_legacy_claude_and_omp_relays_are_recreated_not_replayed(self):
+    def test_legacy_claude_relay_is_recreated_not_replayed(self):
         relay = "/private/tmp/herdr-session-relays-501/pane-abcdef/"
         commands = {
             "claude": [str(Path.home() / ".local/bin/claude"), "--dangerously-skip-permissions"],
-            "omp": [OMP],
             "opencode": ["OPENCODE_ENABLE_EXA=1", str(Path.home() / ".cache/.bun/bin/opencode"), "--auto"],
         }
         for kind, command in commands.items():

@@ -23,7 +23,6 @@ in
         sync.records = true;
         history_filter = [
           ''^(\S*/)?(claude|codex|opencode|pi)\s.*${uuid}''
-          ''^(\S*/)?omp\s.*--(resume|session)[= ]\S*/\.omp/agent/sessions/''
           ''(^|[\s=:'"<>])(/private)?/(tmp|var/folders)/''
         ];
       };

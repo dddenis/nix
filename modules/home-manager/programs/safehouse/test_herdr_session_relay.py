@@ -17,7 +17,6 @@ spec.loader.exec_module(relay)
 PANE = "w1:p1"
 SESSION = "3557d52e-6362-4a1b-b853-a5eb7f53586c"
 CLAUDE_TRANSCRIPT = str(Path.home() / ".claude/projects/-Users-ddd-dev" / f"{SESSION}.jsonl")
-OMP_SESSION = str(Path.home() / ".omp/agent/sessions/-dev-x" / f"2026-10-17T10-00-00-000Z_{SESSION}.jsonl")
 
 
 def request(method, agent, **params):
@@ -27,24 +26,15 @@ def request(method, agent, **params):
 
 class RelayValidationTests(unittest.TestCase):
     def test_claude_session_report_keeps_transcript_path(self):
-        _, method, report = relay.validated_report(request(
+        _, report = relay.validated_report(request(
             "pane.report_agent_session", "claude", agent_session_id=SESSION,
             agent_session_path=CLAUDE_TRANSCRIPT, session_start_source="fork",
         ), "claude", PANE)
-        self.assertEqual(method, "pane.report_agent_session")
         self.assertEqual(report, {
             "pane_id": PANE, "agent": "claude", "source": "herdr:claude",
             "agent_session_id": SESSION, "agent_session_path": CLAUDE_TRANSCRIPT,
             "session_start_source": "fork",
         })
-
-    def test_omp_session_switch_reports_session_file(self):
-        _, _, report = relay.validated_report(request(
-            "pane.report_agent_session", "omp", agent_session_path=OMP_SESSION,
-            session_start_source="new",
-        ), "omp", PANE)
-        self.assertEqual(report["agent_session_path"], OMP_SESSION)
-        self.assertNotIn("agent_session_id", report)
 
     def test_session_path_outside_agent_state_is_rejected(self):
         home = Path.home()
@@ -53,8 +43,7 @@ class RelayValidationTests(unittest.TestCase):
             ("claude", str(home / ".claude/projects/a/../../settings.jsonl")),
             ("claude", str(home / ".claude/projects/a/b/nested.jsonl")),
             ("claude", str(home / ".claude/projects/a/transcript.json")),
-            ("claude", OMP_SESSION),
-            ("omp", CLAUDE_TRANSCRIPT),
+            ("claude", str(home / ".codex/sessions/2026" / f"{SESSION}.jsonl")),
             ("codex", str(home / ".codex/sessions/2026/rollout.jsonl")),
         ]
         for agent, path in cases:
@@ -78,28 +67,10 @@ class RelayValidationTests(unittest.TestCase):
                 "pane.report_agent_session", "codex", agent_session_id=SESSION,
             ), "claude", PANE)
 
-    def test_only_omp_reports_lifecycle_state(self):
-        _, method, report = relay.validated_report(request(
-            "pane.report_agent", "omp", state="working", agent_session_path=OMP_SESSION,
-        ), "omp", PANE)
-        self.assertEqual(method, "pane.report_agent")
-        self.assertEqual(report, {
-            "pane_id": PANE, "agent": "omp", "source": "herdr:omp",
-            "state": "working", "agent_session_path": OMP_SESSION,
-        })
-        for agent in ("codex", "claude"):
+    def test_lifecycle_state_reports_are_rejected(self):
+        for agent in relay.AGENTS:
             with self.subTest(agent=agent), self.assertRaises(ValueError):
                 relay.validated_report(request("pane.report_agent", agent, state="idle"), agent, PANE)
-
-    def test_omp_state_message_cannot_carry_terminal_controls(self):
-        _, _, report = relay.validated_report(request(
-            "pane.report_agent", "omp", state="blocked", message="Continue?\n\x1b]0;x\x07",
-        ), "omp", PANE)
-        self.assertEqual(report["message"], "Continue?  ]0;x ")
-
-    def test_unknown_lifecycle_state_is_rejected(self):
-        with self.assertRaises(ValueError):
-            relay.validated_report(request("pane.report_agent", "omp", state="done"), "omp", PANE)
 
 
 class RelayLaunchTests(unittest.TestCase):
@@ -118,7 +89,7 @@ class RelayLaunchTests(unittest.TestCase):
             relay.main()
         execv.assert_called_once_with("/usr/bin/true", ["/usr/bin/true", "--"])
 
-    def test_forwards_requested_method_with_relay_sequence(self):
+    def test_forwards_session_report_with_relay_sequence(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "herdr.sock"
             received = []
@@ -135,12 +106,14 @@ class RelayLaunchTests(unittest.TestCase):
 
                 thread = threading.Thread(target=serve)
                 thread.start()
-                relay.forward_report(path, relay.socket_identity(path), "pane.report_agent",
-                                     {"pane_id": PANE, "agent": "omp", "source": "herdr:omp", "state": "idle"}, 7)
+                relay.forward_report(path, relay.socket_identity(path),
+                                     {"pane_id": PANE, "agent": "claude", "source": "herdr:claude",
+                                      "agent_session_id": SESSION}, 7)
                 thread.join(2)
-        self.assertEqual(received[0]["method"], "pane.report_agent")
+        self.assertEqual(received[0]["method"], "pane.report_agent_session")
         self.assertEqual(received[0]["params"], {
-            "pane_id": PANE, "agent": "omp", "source": "herdr:omp", "state": "idle", "seq": 7})
+            "pane_id": PANE, "agent": "claude", "source": "herdr:claude",
+            "agent_session_id": SESSION, "seq": 7})
 
 
 if __name__ == "__main__":

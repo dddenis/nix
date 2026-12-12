@@ -1,7 +1,6 @@
 """Fail-closed adapters for local interactive agents (Python stdlib only)."""
 
 import fcntl
-import json
 import os
 from pathlib import Path
 import re
@@ -16,24 +15,21 @@ class Unsupported(ValueError):
     """A launch cannot be safely reproduced or stopped."""
 
 
-KINDS = frozenset({"omp", "codex", "claude", "opencode"})
+KINDS = frozenset({"codex", "claude", "opencode"})
 _VALUES = {
-    "omp": set("--provider --model --models --thinking --tools --session-dir --extension -e --config --add-dir --smol --slow --service-tier --hook --trusted-extension --plugin-dir --skills --approval-mode --profile --system-prompt-template".split()),
     "codex": set("--config -c --enable --disable --model -m --local-provider --profile -p --sandbox -s --add-dir --ask-for-approval -a".split()),
     "claude": set("--model --fallback-model --effort --agent --settings --setting-sources --permission-mode --system-prompt-file --append-system-prompt-file --name -n".split()),
     "opencode": set("--model -m --agent --log-level".split()),
 }
 _BOOLEANS = {
-    "omp": set("--no-tools --no-extensions --no-skills --no-prompt-templates --no-themes --no-title --no-rules --no-lsp --no-pty --allow-home --hide-thinking --verbose".split()),
     "codex": set("--oss --strict-config --approve-for-me --dangerously-bypass-hook-trust --search --no-alt-screen".split()),
     "claude": set("--verbose --strict-mcp-config --allow-dangerously-skip-permissions --disable-slash-commands --chrome --no-chrome --ide".split()),
     "opencode": {"--print-logs"},
 }
-_DEFAULTS = {"omp": set(), "codex": {"--dangerously-bypass-approvals-and-sandbox", "--no-daemon"}, "claude": {"--dangerously-skip-permissions"}, "opencode": {"--auto"}}
-_SELECTORS = {"omp": {"--resume", "-r", "--session"}, "codex": set(), "claude": {"--resume", "-r", "--session-id"}, "opencode": {"--session", "-s"}}
-_CONTINUE = {"omp": {"--continue", "-c"}, "codex": {"--last", "--all"}, "claude": {"--continue", "-c"}, "opencode": {"--continue", "-c"}}
+_DEFAULTS = {"codex": {"--dangerously-bypass-approvals-and-sandbox", "--no-daemon"}, "claude": {"--dangerously-skip-permissions"}, "opencode": {"--auto"}}
+_SELECTORS = {"codex": set(), "claude": {"--resume", "-r", "--session-id"}, "opencode": {"--session", "-s"}}
+_CONTINUE = {"codex": {"--last", "--all"}, "claude": {"--continue", "-c"}, "opencode": {"--continue", "-c"}}
 _SUBCOMMANDS = {
-    "omp": set("agents auth auth-broker auth-gateway bench browser-relay classify collab config completion completions find gallery gc git grep images install login logout models plugin plugins predict ps read render setup shell skill skills ssh stats update usage web-search worker worktree".split()),
     "codex": set("agents exec e review login logout mcp plugin app-server remote-control app completion update doctor sandbox debug apply a queue archive delete migrate-rollouts unarchive fork cloud exec-server features help".split()),
     "claude": set("agents attach auth auto-mode daemon doctor install mcp plugin remote-control respawn rm self-hosted-runner setup-token stop kill update upgrade".split()),
     "opencode": set("acp agent attach auth completion debug export import mcp models pr run serve session stats upgrade uninstall web github".split()),
@@ -93,12 +89,11 @@ def restart_options(kind: str, argv: list[str], cwd: str) -> list[str]:
                 i += 1
             continue
         drop = flag in {"--image", "-i"} and kind == "codex" or flag == "--prompt" and kind == "opencode"
-        directory = (kind == "omp" and flag == "--cwd") or (kind == "codex" and flag in {"-C", "--cd"})
-        mode = kind == "omp" and flag == "--mode"
+        directory = kind == "codex" and flag in {"-C", "--cd"}
         # Claude's variadic flags are accepted only in = form: otherwise a trailing
         # prompt and a second config/dir value cannot be distinguished safely.
         variadic = kind == "claude" and flag in {"--add-dir", "--mcp-config", "--plugin-dir", "--allowedTools", "--allowed-tools", "--disallowedTools", "--disallowed-tools", "--tools"}
-        if flag not in _VALUES[kind] and not (drop or directory or mode or variadic):
+        if flag not in _VALUES[kind] and not (drop or directory or variadic):
             raise Unsupported(f"{kind}: unsupported option {flag}")
         if equal:
             value = inline
@@ -120,9 +115,6 @@ def restart_options(kind: str, argv: list[str], cwd: str) -> list[str]:
         if directory:
             if _path(value, cwd) != os.path.realpath(cwd):
                 raise Unsupported(f"{kind}: launch directory differs from saved cwd")
-        elif mode:
-            if value != "text":
-                raise Unsupported(f"{kind}: noninteractive mode")
         elif not drop:
             if variadic:
                 result.append(f"{flag}={value}")
@@ -135,7 +127,7 @@ def _executable_kind(path):
     name = os.path.basename(path)
     if name in KINDS:
         return name
-    if re.fullmatch(r"\.(omp|codex|claude|opencode)-wrapped", name):
+    if re.fullmatch(r"\.(codex|claude|opencode)-wrapped", name):
         return name[1:-8]
     return None
 
@@ -149,8 +141,6 @@ def _script_kind(path):
         return "codex"
     if "/@anthropic-ai/claude-code/" in normalized and normalized.endswith("/cli.js"):
         return "claude"
-    if normalized.endswith("/coding-agent/src/cli.ts") or normalized.endswith("/coding-agent/dist/cli.js"):
-        return "omp"
     return None
 
 
@@ -192,32 +182,6 @@ def agent_process(kind: str, process_info: dict) -> dict:
     return {**process, "agent_args": args}
 
 
-def session_header(kind: str, path: str) -> dict:
-    """Read the durable identity, including OMP's optional leading title slot."""
-    try:
-        if not stat.S_ISREG(os.stat(path).st_mode):
-            raise Unsupported("session is not a regular file")
-        with open(path, encoding="utf-8") as stream:
-            def record():
-                line = stream.readline(1024 * 1024 + 1)
-                if len(line) > 1024 * 1024:
-                    raise Unsupported("session header is too large")
-                return json.loads(line)
-
-            header = record()
-            # OMP session-title-slot.ts puts a mutable title record before the
-            # immutable session header. Do not scan arbitrary transcript entries.
-            if kind == "omp" and isinstance(header, dict) and header.get("type") == "title" and header.get("v") == 1:
-                header = record()
-    except (OSError, UnicodeError, ValueError) as exc:
-        raise Unsupported(f"{kind}: unreadable or invalid session header") from exc
-    if not isinstance(header, dict) or header.get("type") != "session" or not isinstance(header.get("id"), str) or not header["id"]:
-        raise Unsupported(f"{kind}: missing session header identity")
-    if not isinstance(header.get("cwd"), str) or not os.path.isabs(header["cwd"]):
-        raise Unsupported(f"{kind}: session header has no absolute working directory")
-    return header
-
-
 def resume_arguments(kind: str, reference: dict, cwd: str) -> list[str]:
     _kind(kind)
     if not isinstance(reference, dict) or reference.get("agent", kind) != kind:
@@ -225,14 +189,6 @@ def resume_arguments(kind: str, reference: dict, cwd: str) -> list[str]:
     value = reference.get("value")
     if not isinstance(value, str) or not value or "\0" in value:
         raise Unsupported("missing exact durable session reference")
-    if kind == "omp":
-        if reference.get("kind") != "path" or not os.path.isabs(value):
-            raise Unsupported(f"{kind}: requires an absolute session file path")
-        header = session_header(kind, value)
-        saved_cwd = header["cwd"]
-        if not isinstance(saved_cwd, str) or not os.path.isabs(saved_cwd) or os.path.realpath(saved_cwd) != os.path.realpath(cwd):
-            raise Unsupported(f"{kind}: session cwd does not match pane cwd")
-        return ["--session", value]
     if reference.get("kind") != "id":
         raise Unsupported(f"{kind}: requires an exact session ID")
     if kind in {"codex", "claude"}:
@@ -310,12 +266,8 @@ def codex_writer_owns_session(pid: int, session_id: str, lsof: str) -> bool:
         return False
 
 
-def shutdown_keys(kind: str) -> list[str] | None:
+def shutdown_keys(kind: str) -> list[str]:
     _kind(kind)
-    # OMP interactive-mode.ts createSessionTeardown persists drafts and disposes
-    # on SIGTERM.
-    if kind == "omp":
-        return None
     # Codex: codex-rs/tui/src/chatwidget.rs request_quit_without_confirmation
     # routes double Ctrl+C to ExitMode::ShutdownFirst (not an immediate exit).
     # https://github.com/openai/codex/blob/main/codex-rs/tui/src/chatwidget.rs

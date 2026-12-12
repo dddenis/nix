@@ -1,6 +1,5 @@
 """Consumer-visible restart safety regressions; no live agents are touched."""
 
-import json
 from pathlib import Path
 import select
 import shutil
@@ -22,11 +21,8 @@ class OptionsTests(unittest.TestCase):
             ["-m", "gpt-5", "-c", "model_reasoning_effort=high", "-p", "work"],
         )
 
-    def test_omp_profile_and_resources_survive(self):
-        self.assertEqual(restart_options("omp", ["--profile", "work", "--config", "./agent.yml", "--add-dir", "../other", "--session", "/old", "@prompt", "do not replay"], "/work"), ["--profile", "work", "--config", "./agent.yml", "--add-dir", "../other"])
-
     def test_unsafe_shapes_fail_closed(self):
-        cases = [("codex", ["exec", "hi"]), ("codex", ["--remote", "ws://host"]), ("codex", ["fork", SESSION_ID]), ("omp", ["--mode", "rpc"]), ("omp", ["--unknown-extension", "x"]), ("claude", ["--fork-session"]), ("claude", ["--print", "hi"]), ("opencode", ["attach", "http://localhost"]), ("omp", ["--api-key", "secret"])]
+        cases = [("codex", ["exec", "hi"]), ("codex", ["--remote", "ws://host"]), ("codex", ["fork", SESSION_ID]), ("claude", ["--fork-session"]), ("claude", ["--print", "hi"]), ("opencode", ["attach", "http://localhost"])]
         for kind, argv in cases:
             with self.subTest(kind=kind, argv=argv), self.assertRaises(Unsupported):
                 restart_options(kind, argv, "/work")
@@ -42,7 +38,7 @@ class OptionsTests(unittest.TestCase):
             restart_options("claude", ["--add-dir", "/one", "/two"], "/work")
 
     def test_dash_separator_does_not_turn_prompt_into_options(self):
-        self.assertEqual(restart_options("omp", ["--model", "model", "--", "--config", "secret"], "/work"), ["--model", "model"])
+        self.assertEqual(restart_options("claude", ["--model", "model", "--", "--settings", "secret"], "/work"), ["--model", "model"])
 
     def test_cwd_override_must_match_saved_project(self):
         with self.assertRaises(Unsupported):
@@ -70,37 +66,16 @@ class ProcessTests(unittest.TestCase):
             agent_process("codex", {"foreground_processes": [self.process(10, "/bin/node", "/node_modules/@openai/codex/bin/codex.js", "--model", "one"), self.process(11, "/bin/codex", "--model", "two")]})
 
     def test_shell_wrappers_and_brokers_are_not_interactive_agents(self):
-        for argv in [("/bin/bash", "/bin/omp"), ("/bin/codex", "app-server"), ("/bin/bun", "/tmp/unrelated/cli.js")]:
+        for argv in [("/bin/bash", "/bin/codex"), ("/bin/codex", "app-server"), ("/bin/bun", "/tmp/unrelated/cli.js")]:
             with self.subTest(argv=argv), self.assertRaises(Unsupported):
                 agent_process("codex", {"foreground_processes": [self.process(10, *argv)]})
 
 
 class ResumeTests(unittest.TestCase):
-    def test_file_resume_requires_real_header_and_matching_project(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "session.jsonl"
-            ref = {"agent": "omp", "kind": "path", "value": str(path)}
-            with self.assertRaises(Unsupported):
-                resume_arguments("omp", ref, directory)
-            for header in [{"type": "message", "id": SESSION_ID, "cwd": directory}, {"type": "session", "id": SESSION_ID, "cwd": "/another"}, {"type": "session", "cwd": directory}]:
-                path.write_text(json.dumps(header) + "\n")
-                with self.subTest(header=header), self.assertRaises(Unsupported):
-                    resume_arguments("omp", ref, directory)
-            path.write_text(json.dumps({"type": "session", "id": SESSION_ID, "cwd": directory}) + "\n")
-            self.assertEqual(resume_arguments("omp", ref, directory), ["--session", str(path)])
-
-    def test_omp_title_slot_is_not_the_session_identity(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "session.jsonl"
-            title = {"type": "title", "v": 1, "title": "Saved conversation", "pad": " "}
-            header = {"type": "session", "version": 3, "id": SESSION_ID, "cwd": directory}
-            path.write_text(json.dumps(title) + "\n" + json.dumps(header) + "\n")
-            ref = {"agent": "omp", "kind": "path", "value": str(path)}
-            self.assertEqual(resume_arguments("omp", ref, directory), ["--session", str(path)])
-            for prefix in ({"type": "message"}, title):
-                path.write_text(json.dumps(prefix) + "\n" + json.dumps(title) + "\n" + json.dumps(header) + "\n")
-                with self.subTest(prefix=prefix), self.assertRaises(Unsupported):
-                    resume_arguments("omp", ref, directory)
+    def test_session_file_paths_are_not_resume_references(self):
+        for kind in ("codex", "claude", "opencode"):
+            with self.subTest(kind=kind), self.assertRaises(Unsupported):
+                resume_arguments(kind, {"kind": "path", "value": "/work/session.jsonl"}, "/work")
 
     def test_uuid_is_exact_and_codex_forces_original_cwd(self):
         self.assertEqual(resume_arguments("codex", {"kind": "id", "value": SESSION_ID}, "/work"), ["resume", SESSION_ID, "-C", "/work"])

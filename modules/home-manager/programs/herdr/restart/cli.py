@@ -8,13 +8,12 @@ import json
 import os
 from pathlib import Path
 import shlex
-import signal
 import stat
 import subprocess
 import sys
 import time
 
-from adapters import Unsupported, agent_process, codex_writer_owns_session, resume_arguments, session_header, shutdown_keys
+from adapters import Unsupported, agent_process, codex_writer_owns_session, resume_arguments, shutdown_keys
 from launch import get_launch, process_start, state_root
 
 
@@ -82,13 +81,6 @@ def reference_key(reference):
     return tuple(reference.get(key) for key in ("agent", "kind", "value"))
 
 
-def conversation_key(reference):
-    if reference["kind"] == "path":
-        header = session_header(reference["agent"], reference["value"])
-        return header["id"], os.path.realpath(header["cwd"])
-    return reference_key(reference)
-
-
 def agent_identity(agent):
     return (
         agent["pane_id"], agent["terminal_id"], agent.get("agent"),
@@ -111,8 +103,7 @@ class Plan:
     process_started: str
     launch: dict
     reference: dict
-    conversation: tuple
-    keys: list | None
+    keys: list
     argv: list
     shell_pid: int
 
@@ -151,8 +142,7 @@ def make_plan(client, agent, profile_bin):
     native_args = resume_arguments(agent["agent"], reference, launch["cwd"])
     return Plan(
         client, agent, process, process_start(process["pid"]), launch, reference,
-        conversation_key(reference), shutdown_keys(agent["agent"]),
-        launch_argv(launch, native_args), shell_pid,
+        shutdown_keys(agent["agent"]), launch_argv(launch, native_args), shell_pid,
     )
 
 
@@ -179,9 +169,6 @@ def assert_unchanged(plan):
         or process_start(plan.launch["launcher_pid"]) != plan.launch["launcher_start"]
     ):
         raise Unsupported("pane process identity changed")
-    resume_arguments(plan.agent["agent"], plan.reference, plan.launch["cwd"])
-    if conversation_key(plan.reference) != plan.conversation:
-        raise Unsupported("saved conversation changed")
     # Lifecycle check is last, immediately before the stop request. Herdr has no
     # atomic restart-if-idle API; the user must not interact with selected panes.
     current = plan.client.agent(plan.pane)
@@ -278,9 +265,6 @@ def resumed_agent(plan):
         )
         # Re-read Herdr's acknowledged identity on the next readiness check.
         return None
-    resume_arguments(agent["agent"], reference, plan.launch["cwd"])
-    if conversation_key(reference) != plan.conversation:
-        raise ControlError("saved conversation identity changed during startup")
     return agent
 
 
@@ -291,14 +275,8 @@ def restart(plan, timeout):
     assert_unchanged(plan)
     print(f"RESTART {plan.label} ({plan.launch['origin']})", flush=True)
     try:
-        if plan.keys is None:
-            os.kill(plan.process["pid"], signal.SIGTERM)
-        else:
-            plan.client.call("agent", "send-keys", plan.pane, *plan.keys, expect_json=False)
+        plan.client.call("agent", "send-keys", plan.pane, *plan.keys, expect_json=False)
         wait_until(lambda: shell_ready(plan), timeout, "the original agent to exit and its shell to return")
-        resume_arguments(plan.agent["agent"], plan.reference, plan.launch["cwd"])
-        if conversation_key(plan.reference) != plan.conversation:
-            raise ControlError("saved conversation disappeared or changed after shutdown")
         if not shell_ready(plan):
             raise ControlError("pane is no longer at its shell prompt")
         plan.client.call("pane", "run", plan.pane, plan.command, expect_json=False)
@@ -384,7 +362,7 @@ Saved conversations, working directories and supported launch options are retain
 Restart commands begin with a space to keep them out of Atuin history.
 Working/blocked/unknown agents and ambiguous launches are skipped. Recipes are
 recorded by the managed agent wrappers; recognized older launches can be recovered.
-Supported managed Safehouse launchers: omp, codex, claude and opencode.
+Supported managed Safehouse launchers: codex, claude and opencode.
 Private recipes live in $XDG_STATE_HOME/herdr/restart, defaulting to
 ~/.local/state/herdr/restart. Agents need working Herdr state/session integrations;
 non-default sockets may require an explicit Safehouse socket profile.

@@ -1,4 +1,4 @@
-"""Run Safehouse with a Herdr agent-report relay bound to one agent pane."""
+"""Run Safehouse with a Herdr session-report relay bound to one agent pane."""
 
 import json
 import os
@@ -18,27 +18,18 @@ MAX_MESSAGE_BYTES = 4096
 IO_TIMEOUT = 0.3
 POLL_INTERVAL = 0.1
 SESSION_METHOD = "pane.report_agent_session"
-STATE_METHOD = "pane.report_agent"
-# Claude also reports forks; OMP reports new, fork and resume session switches.
-SESSION_SOURCES = {"startup", "resume", "clear", "compact", "fork", "new"}
-AGENT_STATES = {"idle", "working", "blocked"}
+# Claude also reports forks.
+SESSION_SOURCES = {"startup", "resume", "clear", "compact", "fork"}
 # Never resume_argv: Herdr would run it outside Safehouse after a restart.
-METHOD_FIELDS = {
-    SESSION_METHOD: {
-        "pane_id", "source", "agent", "agent_session_id", "agent_session_path",
-        "seq", "session_start_source",
-    },
-    STATE_METHOD: {
-        "pane_id", "source", "agent", "agent_session_id", "agent_session_path",
-        "seq", "state", "message",
-    },
+REPORT_FIELDS = {
+    "pane_id", "source", "agent", "agent_session_id", "agent_session_path",
+    "seq", "session_start_source",
 }
-# Each agent's Herdr integration needs only these methods. Session files must
-# sit directly in one project directory below the agent's own session root.
+# Session files must sit directly in one project directory below the agent's
+# own session root.
 AGENTS = {
-    "codex": {"methods": {SESSION_METHOD}, "sessions": None},
-    "claude": {"methods": {SESSION_METHOD}, "sessions": ".claude/projects"},
-    "omp": {"methods": {SESSION_METHOD, STATE_METHOD}, "sessions": ".omp/agent/sessions"},
+    "codex": None,
+    "claude": ".claude/projects",
 }
 
 
@@ -80,7 +71,7 @@ def session_reference(params, agent):
         reference["agent_session_id"] = session_id
     session_path = params.get("agent_session_path")
     if session_path is not None:
-        sessions = AGENTS[agent]["sessions"]
+        sessions = AGENTS[agent]
         if (
             sessions is None
             or not isinstance(session_path, str)
@@ -94,34 +85,23 @@ def session_reference(params, agent):
     return reference
 
 
-def display_text(text):
-    if not isinstance(text, str):
-        raise ValueError("invalid agent state message")
-    # Herdr draws messages in its TUI; never pass terminal control sequences.
-    return "".join(
-        " " if ord(character) < 32 or 127 <= ord(character) < 160 else character
-        for character in text
-    )
-
-
 def validated_report(request, agent, pane_id):
     if not isinstance(request, dict) or set(request) - {"id", "method", "params"}:
         raise ValueError("invalid request")
     request_id = request.get("id")
     if not isinstance(request_id, str) or len(request_id) > 128:
         raise ValueError("invalid request ID")
-    method = request.get("method")
-    if not isinstance(method, str) or method not in AGENTS[agent]["methods"]:
-        raise ValueError(f"only {agent} agent reports are allowed")
+    if request.get("method") != SESSION_METHOD:
+        raise ValueError(f"only {agent} session reports are allowed")
     params = request.get("params")
-    if not isinstance(params, dict) or set(params) - METHOD_FIELDS[method]:
-        raise ValueError("invalid agent report")
+    if not isinstance(params, dict) or set(params) - REPORT_FIELDS:
+        raise ValueError("invalid session report")
     if (
         params.get("pane_id") != pane_id
         or params.get("agent") != agent
         or params.get("source") != f"herdr:{agent}"
     ):
-        raise ValueError(f"agent report does not match this {agent} pane")
+        raise ValueError(f"session report does not match this {agent} pane")
     # Build a new request: never forward a client-selected path, seq or command.
     report = {
         "pane_id": pane_id,
@@ -129,34 +109,26 @@ def validated_report(request, agent, pane_id):
         "source": f"herdr:{agent}",
         **session_reference(params, agent),
     }
-    if method == SESSION_METHOD:
-        if "agent_session_id" not in report and "agent_session_path" not in report:
-            raise ValueError("missing agent session")
-        source = params.get("session_start_source")
-        if source is not None and (
-            not isinstance(source, str) or source not in SESSION_SOURCES
-        ):
-            raise ValueError("invalid session start source")
-        if source is not None:
-            report["session_start_source"] = source
-    else:
-        state = params.get("state")
-        if not isinstance(state, str) or state not in AGENT_STATES:
-            raise ValueError("invalid agent state")
-        report["state"] = state
-        if params.get("message") is not None:
-            report["message"] = display_text(params["message"])
-    return request_id, method, report
+    if "agent_session_id" not in report and "agent_session_path" not in report:
+        raise ValueError("missing agent session")
+    source = params.get("session_start_source")
+    if source is not None and (
+        not isinstance(source, str) or source not in SESSION_SOURCES
+    ):
+        raise ValueError("invalid session start source")
+    if source is not None:
+        report["session_start_source"] = source
+    return request_id, report
 
 
-def forward_report(upstream_path, upstream_identity, method, report, sequence):
+def forward_report(upstream_path, upstream_identity, report, sequence):
     # A relay for the old server must not register against a replacement server.
     if socket_identity(upstream_path) != upstream_identity:
         raise ValueError("Herdr server socket changed; relaunch the agent")
     request_id = f"herdr-session-relay:{sequence}"
     request = {
         "id": request_id,
-        "method": method,
+        "method": SESSION_METHOD,
         "params": {**report, "seq": sequence},
     }
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as upstream:
@@ -278,7 +250,7 @@ def run_relay(command, agent, pane_id, upstream_path):
             os.write(ready_write, b"1")
             os.close(ready_write)
             sequence = time.time_ns()
-            last_reports = {}
+            last_report = None
             # Bound even valid, changing reports from an untrusted caller.
             tokens = 4.0
             refill_at = time.monotonic()
@@ -291,10 +263,10 @@ def run_relay(command, agent, pane_id, upstream_path):
                     request_id = None
                     try:
                         request = read_message(connection)
-                        request_id, method, report = validated_report(request, agent, pane_id)
+                        request_id, report = validated_report(request, agent, pane_id)
                         if stopping or os.getppid() != owner_pid:
                             break
-                        if report != last_reports.get(method):
+                        if report != last_report:
                             now = time.monotonic()
                             tokens = min(4.0, tokens + now - refill_at)
                             refill_at = now
@@ -302,8 +274,8 @@ def run_relay(command, agent, pane_id, upstream_path):
                                 raise ValueError("session report rate limit exceeded")
                             tokens -= 1
                             sequence = max(sequence + 1, time.time_ns())
-                            forward_report(upstream_path, upstream_identity, method, report, sequence)
-                            last_reports[method] = report
+                            forward_report(upstream_path, upstream_identity, report, sequence)
+                            last_report = report
                         response = {"id": request_id, "result": {"type": "ok"}}
                     except (OSError, ValueError, RecursionError):
                         response = {
