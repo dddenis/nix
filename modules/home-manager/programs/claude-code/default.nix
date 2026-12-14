@@ -18,6 +18,8 @@ in
       config.lib.file.mkOutOfStoreSymlink
         "${config.home.configPath}/modules/home-manager/programs/claude-code/settings.json";
 
+    home.file.".claude/marketplace".source = ./marketplace;
+
     home.file.".claude/hooks/format-with-prettier.sh".source =
       config.lib.file.mkOutOfStoreSymlink
         "${config.home.configPath}/modules/home-manager/programs/claude-code/hooks/format-with-prettier.sh";
