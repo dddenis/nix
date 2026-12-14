@@ -47,6 +47,8 @@
     (local unix-socket
         (path-regex (string-append "^" HOME_DIR "/\\.agent-browser/[^/]+\\.tmp$"))))
 
+(allow file-read-metadata (regex #"^/Applications/[^/]+\.app$"))
+
 (allow file-read* (home-subpath "/.config/nvim"))
 (allow file-read* file-write* (home-subpath "/.local/state/nvim"))
 (allow file-read* file-write* (home-subpath "/.local/share/nvim"))
