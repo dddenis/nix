@@ -15,6 +15,15 @@ let
       ${pkgs._1password-cli}/bin/op inject
   '';
 
+  aws-open =
+    let
+      python = pkgs.python3.withPackages (ps: [ ps.boto3 ]);
+    in
+    pkgs.writeShellScriptBin "aws-open" ''
+      export PATH="${pkgs._1password-cli}/bin:$PATH"
+      exec ${python}/bin/python3 -I ${./aws-open.py} "$@"
+    '';
+
 in
 {
   options.ddd.programs.aws.enable = lib.mkEnableOption "aws";
@@ -24,6 +33,7 @@ in
     home.packages = [
       pkgs.unstable.awscli2
       aws-op-creds
+      aws-open
     ];
   };
 }
