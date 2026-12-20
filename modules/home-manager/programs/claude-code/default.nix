@@ -23,5 +23,9 @@ in
     home.file.".claude/hooks/format-with-prettier.sh".source =
       config.lib.file.mkOutOfStoreSymlink
         "${config.home.configPath}/modules/home-manager/programs/claude-code/hooks/format-with-prettier.sh";
+
+    home.file.".claude/skills/memory-cleanup".source =
+      config.lib.file.mkOutOfStoreSymlink
+        "${config.home.configPath}/modules/home-manager/programs/claude-code/skills/memory-cleanup";
   };
 }
