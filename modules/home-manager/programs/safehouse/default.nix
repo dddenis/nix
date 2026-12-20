@@ -122,6 +122,25 @@ let
         exec "${command}" ${lib.escapeShellArgs commandArgs} "''${agent_args[@]}"
       fi
 
+      safehouse_sets_workdir=0
+      for safehouse_arg in "''${safehouse_args[@]}"; do
+        case "$safehouse_arg" in
+          --workdir|--workdir=*) safehouse_sets_workdir=1 ;;
+        esac
+      done
+
+      if [ "$safehouse_sets_workdir" = 0 ] && [ -z "''${SAFEHOUSE_WORKDIR+x}" ] \
+        && { IFS= read -r worktree_root && IFS= read -r git_dir && IFS= read -r git_common_dir; } < <(
+          ${pkgs.git}/bin/git rev-parse --path-format=absolute \
+            --show-toplevel --git-dir --git-common-dir 2>/dev/null
+        ) \
+        && [ "$git_dir" != "$git_common_dir" ] && [ "''${git_common_dir##*/}" = ".git" ]; then
+        main_worktree_root="''${git_common_dir%/.git}"
+        case "$worktree_root" in
+          "$main_worktree_root"/*) export SAFEHOUSE_WORKDIR="$main_worktree_root" ;;
+        esac
+      fi
+
       if [ "$safehouse_uses_full_env" != 1 ]; then
         safehouse_args=("--env-pass=TMUX,TMUX_PANE" "''${safehouse_args[@]}")
       fi
